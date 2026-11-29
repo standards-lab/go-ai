@@ -127,17 +127,17 @@ mise run currency     # report tools, Go, requirements, and action pins behind t
 mise run upgrade      # move every trailing pin but a held one to its latest
 mise run build        # build infer into bin/
 mise run fmt          # format all Go source
-mise run tidy         # go mod tidy every module
+mise run tidy         # tidy every module
 mise run integration  # run every module's integration tier against the AI_*_BASE_URL endpoints
 ```
 
 `mise run check` runs the step scripts in `scripts/check/`. Under `MISE_ENV=agent`, which
 `.claude/settings.json` sets, mise loads the agent profile, `mise.agent.toml`, adding
-`.agent/mise-tasks/`: `check:go`, `check:lints`, `test`, `vet`, and `lint`. `upgrade` skips a pin
-`mise.toml`'s `HOLDS` names ([design](docs/design.md#scripts)).
+`.agent/mise-tasks/`: `check:go`, `check:lints`, `test`, `vet`, and `lint`. `mise.toml`'s `HOLDS`
+lists the held pins ([design](docs/design.md#scripts)).
 
-The unit tests are hermetic and sit in `<pkg>/test/`, fixtures in `<pkg>/test/testdata/`; only
-the root's `SetJitter` tests stay beside `export_test.go`. They run each format against replies
+The unit tests are hermetic and sit in `<pkg>/test/`, their fixtures in `<pkg>/test/testdata/`,
+except the root's `SetJitter` tests beside `export_test.go`. They run each format against replies
 recorded from llama.cpp b11669, vLLM 0.33.0 and 0.34.0, and Azure AI Foundry, and the client
 against `aitest`'s loopback endpoint.
 
