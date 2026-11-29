@@ -87,4 +87,4 @@ carries members the format ignores, such as `content_filters`, the content filte
 the prompt and the completion, `reasoning.context` and `reasoning.mode`, `tool_usage`, and
 `access_programs`; its `usage.input_tokens_details` adds `cache_write_tokens`.
 
-What `/openai/v1/models` lists there is in `../../../completions/testdata/foundry/README.md`.
+What `/openai/v1/models` lists there is in `../../../../completions/test/testdata/foundry/README.md`.

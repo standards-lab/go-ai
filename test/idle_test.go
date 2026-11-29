@@ -16,6 +16,7 @@ import (
 	"github.com/standards-lab/go-ai"
 	"github.com/standards-lab/go-ai/format"
 	"github.com/standards-lab/go-ai/format/completions"
+	"github.com/standards-lab/go-ai/internal/aitest"
 	"github.com/standards-lab/go-ai/protocol"
 )
 
@@ -93,7 +94,7 @@ func TestStreamIdleTimeout(t *testing.T) {
 					c, body := pacedClient(t, fr.format(), ai.Options{StreamIdleTimeout: idleLimit}, true, parts...)
 					ctx := t.Context()
 					start := time.Now()
-					events, resp, errs := collect(t, c.GenerateStream(ctx, hello()))
+					events, resp, errs := collect(t, c.GenerateStream(ctx, aitest.Hello()))
 					if waited := time.Since(start); waited != tc.stalled+idleLimit {
 						t.Errorf("ended after %v, want %v", waited, tc.stalled+idleLimit)
 					}
@@ -138,7 +139,7 @@ func TestStreamIdleTimeoutResetByBytes(t *testing.T) {
 		}
 		c, _ := pacedClient(t, completions.New(completions.Options{}), ai.Options{StreamIdleTimeout: idleLimit}, false, parts...)
 		var acc protocol.Accumulator
-		for e, err := range c.GenerateStream(t.Context(), hello()) {
+		for e, err := range c.GenerateStream(t.Context(), aitest.Hello()) {
 			if err != nil {
 				t.Fatalf("GenerateStream error: %v", err)
 			}
@@ -159,7 +160,7 @@ func TestStreamIdleTimeoutZero(t *testing.T) {
 		defer cancel()
 		c, _ := pacedClient(t, completions.New(completions.Options{}), ai.Options{}, true, part{text: eventStream(streamed[:3]...)})
 		start := time.Now()
-		_, _, errs := collect(t, c.GenerateStream(ctx, hello()))
+		_, _, errs := collect(t, c.GenerateStream(ctx, aitest.Hello()))
 		if len(errs) != 1 || !errors.Is(errs[0], context.DeadlineExceeded) {
 			t.Fatalf("GenerateStream errors = %v, want one context.DeadlineExceeded", errs)
 		}

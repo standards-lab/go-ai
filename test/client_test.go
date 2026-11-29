@@ -20,18 +20,6 @@ import (
 	"github.com/standards-lab/go-ai/protocol"
 )
 
-const okReply = `{"choices":[{"message":{"role":"assistant","content":"Paris"},"finish_reason":"stop"}]}`
-
-func hello() *protocol.Request {
-	return &protocol.Request{
-		Model: "m",
-		Input: []protocol.Item{protocol.Message{
-			Role:    protocol.RoleUser,
-			Content: []protocol.ContentPart{protocol.InputText{Text: "Capital of France?"}},
-		}},
-	}
-}
-
 func newClient(t *testing.T, base string, opts ai.Options) *ai.Client {
 	t.Helper()
 	return newClientWith(t, base, http.DefaultClient, opts)
@@ -146,9 +134,9 @@ func TestNewRefusesUnsendableHeader(t *testing.T) {
 }
 
 func TestNewTakesSendableHeader(t *testing.T) {
-	srv := serveChat(t, http.StatusOK, okReply)
+	srv := serveChat(t, http.StatusOK, aitest.OKReply)
 	c := newClient(t, srv.URL(), ai.Options{Header: http.Header{"X-Key_1!": {"a\tb é"}}})
-	if _, err := c.Generate(t.Context(), hello()); err != nil {
+	if _, err := c.Generate(t.Context(), aitest.Hello()); err != nil {
 		t.Fatalf("Generate: %v", err)
 	}
 	if got := aitest.Only(t, srv).Header.Get("X-Key_1!"); got != "a\tb é" {
@@ -157,7 +145,7 @@ func TestNewTakesSendableHeader(t *testing.T) {
 }
 
 func TestNewMakesNoRequest(t *testing.T) {
-	srv := serveChat(t, http.StatusOK, okReply)
+	srv := serveChat(t, http.StatusOK, aitest.OKReply)
 	called := false
 	newClient(t, srv.URL(), ai.Options{
 		Token: func(context.Context) (string, error) { called = true; return "", nil },
@@ -173,7 +161,7 @@ func TestNewMakesNoRequest(t *testing.T) {
 func TestZeroOptions(t *testing.T) {
 	srv := serveChat(t, http.StatusServiceUnavailable, "")
 	c := newClient(t, srv.URL(), ai.Options{})
-	if _, err := c.Generate(t.Context(), hello()); err == nil {
+	if _, err := c.Generate(t.Context(), aitest.Hello()); err == nil {
 		t.Fatal("Generate succeeded, want the 503's *APIError")
 	}
 	r := aitest.Only(t, srv)
@@ -195,10 +183,10 @@ func TestGenerateJoinsRouteWithOneSlash(t *testing.T) {
 		"/v1/": "/v1/chat/completions",
 	} {
 		t.Run(base, func(t *testing.T) {
-			srv := serveChat(t, http.StatusOK, okReply)
+			srv := serveChat(t, http.StatusOK, aitest.OKReply)
 			root := strings.TrimSuffix(srv.URL(), "/v1")
 			c := newClient(t, root+base, ai.Options{})
-			_, err := c.Generate(t.Context(), hello())
+			_, err := c.Generate(t.Context(), aitest.Hello())
 			if strings.HasPrefix(want, "/v1/") {
 				if err != nil {
 					t.Fatalf("Generate: %v", err)
@@ -215,12 +203,12 @@ func TestGenerateJoinsRouteWithOneSlash(t *testing.T) {
 }
 
 func TestGenerateCarriesQueryCopiedAtNew(t *testing.T) {
-	srv := serveChat(t, http.StatusOK, okReply)
+	srv := serveChat(t, http.StatusOK, aitest.OKReply)
 	query := url.Values{"autoload": {"false"}}
 	c := newClient(t, srv.URL(), ai.Options{Query: query})
 	query.Set("autoload", "true")
 	query.Add("extra", "1")
-	if _, err := c.Generate(t.Context(), hello()); err != nil {
+	if _, err := c.Generate(t.Context(), aitest.Hello()); err != nil {
 		t.Fatalf("Generate: %v", err)
 	}
 	if got := aitest.Only(t, srv).Query.Encode(); got != "autoload=false" {
@@ -229,9 +217,9 @@ func TestGenerateCarriesQueryCopiedAtNew(t *testing.T) {
 }
 
 func TestGenerateSendsJSONHeaders(t *testing.T) {
-	srv := serveChat(t, http.StatusOK, okReply)
+	srv := serveChat(t, http.StatusOK, aitest.OKReply)
 	c := newClient(t, srv.URL(), ai.Options{})
-	if _, err := c.Generate(t.Context(), hello()); err != nil {
+	if _, err := c.Generate(t.Context(), aitest.Hello()); err != nil {
 		t.Fatalf("Generate: %v", err)
 	}
 	h := aitest.Only(t, srv).Header
@@ -243,14 +231,14 @@ func TestGenerateSendsJSONHeaders(t *testing.T) {
 }
 
 func TestGenerateSendsFixedHeaders(t *testing.T) {
-	srv := serveChat(t, http.StatusOK, okReply)
+	srv := serveChat(t, http.StatusOK, aitest.OKReply)
 	key := []string{"k1"}
 	h := http.Header{"x-api-key": key, "X-Consumer": {"c"}, "x-consumer": {"d"}}
 	c := newClient(t, srv.URL(), ai.Options{Header: h})
 	key[0] = "changed"
 	h.Add("X-Late", "1")
 	for range 2 {
-		if _, err := c.Generate(t.Context(), hello()); err != nil {
+		if _, err := c.Generate(t.Context(), aitest.Hello()); err != nil {
 			t.Fatalf("Generate: %v", err)
 		}
 	}
@@ -275,7 +263,7 @@ func TestGenerateFormatHeaderReplacesFixed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
-	req := hello()
+	req := aitest.Hello()
 	req.MaxOutputTokens = 64
 	if _, err := c.Generate(t.Context(), req); err != nil {
 		t.Fatalf("Generate: %v", err)
@@ -301,9 +289,9 @@ func TestGenerateToken(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			srv := serveChat(t, http.StatusOK, okReply)
+			srv := serveChat(t, http.StatusOK, aitest.OKReply)
 			c := newClient(t, srv.URL(), ai.Options{Token: tc.token})
-			if _, err := c.Generate(t.Context(), hello()); err != nil {
+			if _, err := c.Generate(t.Context(), aitest.Hello()); err != nil {
 				t.Fatalf("Generate: %v", err)
 			}
 			got := aitest.Only(t, srv).Header.Values("Authorization")
@@ -315,7 +303,7 @@ func TestGenerateToken(t *testing.T) {
 }
 
 func TestGenerateCallsTokenSourceOncePerRequest(t *testing.T) {
-	srv := serveChat(t, http.StatusOK, okReply)
+	srv := serveChat(t, http.StatusOK, aitest.OKReply)
 	calls := 0
 	c := newClient(t, srv.URL(), ai.Options{
 		Token: func(context.Context) (string, error) {
@@ -324,7 +312,7 @@ func TestGenerateCallsTokenSourceOncePerRequest(t *testing.T) {
 		},
 	})
 	for range 2 {
-		if _, err := c.Generate(t.Context(), hello()); err != nil {
+		if _, err := c.Generate(t.Context(), aitest.Hello()); err != nil {
 			t.Fatalf("Generate: %v", err)
 		}
 	}
@@ -340,12 +328,12 @@ func TestGenerateCallsTokenSourceOncePerRequest(t *testing.T) {
 }
 
 func TestGenerateTokenErrorSendsNothing(t *testing.T) {
-	srv := serveChat(t, http.StatusOK, okReply)
+	srv := serveChat(t, http.StatusOK, aitest.OKReply)
 	errExpired := errors.New("token expired")
 	c := newClient(t, srv.URL(), ai.Options{
 		Token: func(context.Context) (string, error) { return "", errExpired },
 	})
-	_, err := c.Generate(t.Context(), hello())
+	_, err := c.Generate(t.Context(), aitest.Hello())
 	if !errors.Is(err, errExpired) {
 		t.Errorf("Generate error = %v, want it to wrap %v", err, errExpired)
 	}
@@ -409,10 +397,10 @@ func TestGenerateAPIError(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			c := newClientWith(t, "http://h/v1", &http.Client{Transport: &script{steps: []step{
-				{status: tc.status, body: tc.reply, retryAfter: tc.retryAfter},
+			c := newClientWith(t, "http://h/v1", &http.Client{Transport: &aitest.Script{Steps: []aitest.Step{
+				{Status: tc.status, Body: tc.reply, RetryAfter: tc.retryAfter},
 			}}}, ai.Options{})
-			resp, err := c.Generate(t.Context(), hello())
+			resp, err := c.Generate(t.Context(), aitest.Hello())
 			apiErr, ok := errors.AsType[*ai.APIError](err)
 			if !ok {
 				t.Fatalf("Generate = %v, %v; want an *APIError", resp, err)
@@ -445,7 +433,7 @@ func TestGenerateWrapsTransportError(t *testing.T) {
 	c := newClientWith(t, "http://h/v1", &http.Client{Transport: roundTripper(func(*http.Request) (*http.Response, error) {
 		return nil, errDown
 	})}, ai.Options{})
-	_, err := c.Generate(t.Context(), hello())
+	_, err := c.Generate(t.Context(), aitest.Hello())
 	if !errors.Is(err, errDown) {
 		t.Errorf("Generate error = %v, want it to wrap %v", err, errDown)
 	}
@@ -455,22 +443,22 @@ func TestGenerateWrapsTransportError(t *testing.T) {
 }
 
 func TestGenerateWrapsCancelledContext(t *testing.T) {
-	srv := serveChat(t, http.StatusOK, okReply)
+	srv := serveChat(t, http.StatusOK, aitest.OKReply)
 	c := newClient(t, srv.URL(), ai.Options{})
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	_, err := c.Generate(ctx, hello())
+	_, err := c.Generate(ctx, aitest.Hello())
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("Generate error = %v, want it to wrap context.Canceled", err)
 	}
 }
 
 func TestGenerateRefusesInvalidRequest(t *testing.T) {
-	noModel := hello()
+	noModel := aitest.Hello()
 	noModel.Model = ""
-	clash := hello()
+	clash := aitest.Hello()
 	clash.Native = []byte(`{"model":"other"}`)
-	modeNone := hello()
+	modeNone := aitest.Hello()
 	modeNone.Tools = []protocol.FunctionTool{{Name: "get_time"}}
 	modeNone.ToolChoice = protocol.AllowedToolChoice{
 		Tools: []protocol.FunctionToolChoice{{Name: "get_time"}},
@@ -488,7 +476,7 @@ func TestGenerateRefusesInvalidRequest(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			srv := serveChat(t, http.StatusOK, okReply)
+			srv := serveChat(t, http.StatusOK, aitest.OKReply)
 			called := false
 			c := newClient(t, srv.URL(), ai.Options{
 				Token: func(context.Context) (string, error) { called = true; return "", nil },
@@ -511,13 +499,13 @@ func TestGenerateRefusesInvalidRequest(t *testing.T) {
 }
 
 func TestGenerateReturnsUnsupportedError(t *testing.T) {
-	modeNone := hello()
+	modeNone := aitest.Hello()
 	modeNone.Tools = []protocol.FunctionTool{{Name: "get_time"}}
 	modeNone.ToolChoice = protocol.AllowedToolChoice{
 		Tools: []protocol.FunctionToolChoice{{Name: "get_time"}},
 		Mode:  protocol.ToolChoiceNone,
 	}
-	stateful := hello()
+	stateful := aitest.Hello()
 	stateful.Native = []byte(`{"previous_response_id":"resp_1"}`)
 	cases := []struct {
 		name    string
@@ -529,7 +517,7 @@ func TestGenerateReturnsUnsupportedError(t *testing.T) {
 		{"completions", completions.New(completions.Options{}), modeNone,
 			format.UnsupportedError{Format: "completions", Feature: "allowed_tools mode", Value: "none"},
 			"ai: generate: completions: tool choice: allowed_tools of mode none has no Chat Completions form"},
-		{"messages", messages.New(messages.Options{}), hello(),
+		{"messages", messages.New(messages.Options{}), aitest.Hello(),
 			format.UnsupportedError{Format: "messages", Feature: "max output tokens"},
 			"ai: generate: messages: request has no max output tokens, which Messages requires as max_tokens"},
 		{"responses", responses.New(responses.Options{}), stateful,
@@ -538,7 +526,7 @@ func TestGenerateReturnsUnsupportedError(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			srv := serveChat(t, http.StatusOK, okReply)
+			srv := serveChat(t, http.StatusOK, aitest.OKReply)
 			calls := 0
 			c := newClientFormat(t, srv.URL(), http.DefaultClient, tc.format, ai.Options{
 				Token: func(context.Context) (string, error) { calls++; return "secret", nil },

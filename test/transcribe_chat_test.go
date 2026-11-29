@@ -3,7 +3,6 @@ package ai_test
 import (
 	"bytes"
 	"context"
-	_ "embed"
 	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
@@ -26,12 +25,18 @@ import (
 	"github.com/standards-lab/go-ai/protocol"
 )
 
-//go:embed format/completions/testdata/vllm/input_audio.json
-var audioReply string
+func audioReply(t *testing.T) string {
+	t.Helper()
+	b, err := os.ReadFile(aitest.Testdata(t, "format/completions", "vllm", "input_audio.json"))
+	if err != nil {
+		t.Fatalf("read reply: %v", err)
+	}
+	return string(b)
+}
 
 func tone(t *testing.T) []byte {
 	t.Helper()
-	b, err := os.ReadFile("format/completions/testdata/vllm/tone.wav")
+	b, err := os.ReadFile(aitest.Testdata(t, "format/completions", "vllm", "tone.wav"))
 	if err != nil {
 		t.Fatalf("read clip: %v", err)
 	}
@@ -209,7 +214,7 @@ func TestTranscribeChatRequest(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			srv := serveChat(t, http.StatusOK, audioReply)
+			srv := serveChat(t, http.StatusOK, audioReply(t))
 			c := chatClient(t, srv.URL(), ai.Options{
 				Query: url.Values{"autoload": {"false"}},
 				Token: func(context.Context) (string, error) { return "secret", nil },
@@ -254,7 +259,7 @@ func TestTranscribeChatRequest(t *testing.T) {
 func TestTranscribeChatMaxOutputTokens(t *testing.T) {
 	for _, bound := range []int{0, 1, 256} {
 		t.Run(fmt.Sprint(bound), func(t *testing.T) {
-			srv := serveChat(t, http.StatusOK, audioReply)
+			srv := serveChat(t, http.StatusOK, audioReply(t))
 			c := chatClient(t, srv.URL(), ai.Options{})
 			_, err := c.Transcribe(t.Context(), &ai.TranscriptionRequest{
 				Model: "m", Open: reopen(tone(t)), FileName: "tone.wav", MaxOutputTokens: bound,
@@ -294,7 +299,7 @@ func TestTranscribeChatNative(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			srv := serveChat(t, http.StatusOK, audioReply)
+			srv := serveChat(t, http.StatusOK, audioReply(t))
 			c := chatClient(t, srv.URL(), ai.Options{})
 			_, err := c.Transcribe(t.Context(), &ai.TranscriptionRequest{
 				Model: "m", Open: reopen(tone(t)), FileName: "tone.wav", ChatNative: tc.native,
@@ -319,7 +324,7 @@ func TestTranscribeChatNative(t *testing.T) {
 }
 
 func TestTranscribeChatReply(t *testing.T) {
-	srv := serveChat(t, http.StatusOK, audioReply)
+	srv := serveChat(t, http.StatusOK, audioReply(t))
 	c := chatClient(t, srv.URL(), ai.Options{})
 	got, err := c.Transcribe(t.Context(), &ai.TranscriptionRequest{Model: "m", Open: reopen(tone(t)), FileName: "tone.wav"})
 	if err != nil {
@@ -353,7 +358,7 @@ func TestTranscribeChatIncomplete(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.finish, func(t *testing.T) {
-			reply := strings.Replace(audioReply, `"finish_reason":"stop"`, `"finish_reason":"`+tc.finish+`"`, 1)
+			reply := strings.Replace(audioReply(t), `"finish_reason":"stop"`, `"finish_reason":"`+tc.finish+`"`, 1)
 			srv := serveChat(t, http.StatusOK, reply)
 			c := chatClient(t, srv.URL(), ai.Options{Retry: ai.RetryPolicy{MaxAttempts: 3}})
 			got, err := c.Transcribe(t.Context(), &ai.TranscriptionRequest{Model: "m", Open: reopen(tone(t)), FileName: "tone.wav"})
@@ -390,7 +395,7 @@ func TestTranscribeChatIncomplete(t *testing.T) {
 }
 
 func TestTranscribeChatIncompleteNoContent(t *testing.T) {
-	reply := strings.Replace(audioReply, `"finish_reason":"stop"`, `"finish_reason":"length"`, 1)
+	reply := strings.Replace(audioReply(t), `"finish_reason":"stop"`, `"finish_reason":"length"`, 1)
 	reply = strings.Replace(reply, `"content":"It sounds like a gentle, rhythmic tapping."`, `"content":null`, 1)
 	srv := serveChat(t, http.StatusOK, reply)
 	c := chatClient(t, srv.URL(), ai.Options{})
@@ -413,7 +418,7 @@ func TestTranscribeChatIncompleteNoContent(t *testing.T) {
 }
 
 func TestTranscribeChatIncompleteNoUsage(t *testing.T) {
-	reply := strings.Replace(audioReply, `"finish_reason":"stop"`, `"finish_reason":"length"`, 1)
+	reply := strings.Replace(audioReply(t), `"finish_reason":"stop"`, `"finish_reason":"length"`, 1)
 	reply = strings.Replace(reply,
 		`"usage":{"prompt_tokens":44,"total_tokens":54,"completion_tokens":10,"prompt_tokens_details":null,"completion_tokens_details":{"reasoning_tokens":0}},`, ``, 1)
 	srv := serveChat(t, http.StatusOK, reply)
@@ -500,7 +505,7 @@ func TestTranscribeChatRefusesRequest(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			srv := serveChat(t, http.StatusOK, audioReply)
+			srv := serveChat(t, http.StatusOK, audioReply(t))
 			called := false
 			opts := ai.Options{
 				TranscriptionMode: ai.TranscribeChat,
@@ -543,7 +548,7 @@ func TestTranscribeChatRefusesRequest(t *testing.T) {
 }
 
 func TestTranscribeChatEmptyClip(t *testing.T) {
-	srv := serveChat(t, http.StatusOK, audioReply)
+	srv := serveChat(t, http.StatusOK, audioReply(t))
 	c := chatClient(t, srv.URL(), ai.Options{})
 	var o opens
 	got, err := c.Transcribe(t.Context(), &ai.TranscriptionRequest{Model: "m", Open: reopenCounting(nil, &o), FileName: "clip.wav"})
@@ -579,13 +584,13 @@ func TestTranscribeOpensPerAttempt(t *testing.T) {
 		ok   string
 	}{
 		{"route", ai.TranscribeRoute, transcribeReply},
-		{"chat", ai.TranscribeChat, audioReply},
+		{"chat", ai.TranscribeChat, audioReply(t)},
 	}
 	for _, m := range modes {
 		t.Run(m.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				c, s := retryingIn(t, m.mode, policy, nil, step{status: http.StatusServiceUnavailable},
-					step{status: http.StatusBadGateway}, step{status: http.StatusOK, body: m.ok})
+				c, s := aitest.Retrying(t, m.mode, aitest.Policy, aitest.Step{Status: http.StatusServiceUnavailable},
+					aitest.Step{Status: http.StatusBadGateway}, aitest.Step{Status: http.StatusOK, Body: m.ok})
 				var o opens
 				_, err := c.Transcribe(t.Context(), &ai.TranscriptionRequest{
 					Model: "m", Open: reopenCounting(clip(64<<10), &o), FileName: "clip.wav",
@@ -593,13 +598,13 @@ func TestTranscribeOpensPerAttempt(t *testing.T) {
 				if err != nil {
 					t.Fatalf("Transcribe: %v", err)
 				}
-				if len(s.sent) != 3 {
-					t.Fatalf("%d requests sent, want 3", len(s.sent))
+				if len(s.Sent) != 3 {
+					t.Fatalf("%d requests sent, want 3", len(s.Sent))
 				}
 				if o.opened.Load() != 3 || o.closed.Load() != 3 {
 					t.Errorf("clip opened %d times and closed %d, want 3 each", o.opened.Load(), o.closed.Load())
 				}
-				if s.sent[0].body != s.sent[1].body || s.sent[1].body != s.sent[2].body {
+				if s.Sent[0].Body != s.Sent[1].Body || s.Sent[1].Body != s.Sent[2].Body {
 					t.Error("the attempts sent different bodies, want the same body each time")
 				}
 			})
@@ -610,7 +615,7 @@ func TestTranscribeOpensPerAttempt(t *testing.T) {
 func TestTranscribeOpenError(t *testing.T) {
 	for _, mode := range []ai.TranscriptionMode{ai.TranscribeRoute, ai.TranscribeChat} {
 		synctest.Test(t, func(t *testing.T) {
-			c, s := retryingIn(t, mode, policy, nil, step{status: http.StatusOK, body: okReply})
+			c, s := aitest.Retrying(t, mode, aitest.Policy, aitest.Step{Status: http.StatusOK, Body: aitest.OKReply})
 			errGone := errors.New("object not found")
 			var opened int
 			_, err := c.Transcribe(t.Context(), &ai.TranscriptionRequest{
@@ -620,8 +625,8 @@ func TestTranscribeOpenError(t *testing.T) {
 			if !errors.Is(err, errGone) || !strings.Contains(err.Error(), "open clip: ") {
 				t.Errorf("mode %d: Transcribe error = %v, want an open clip error wrapping %v", mode, err, errGone)
 			}
-			if opened != 1 || len(s.sent) != 0 {
-				t.Errorf("mode %d: clip opened %d times and %d requests sent, want 1 and 0", mode, opened, len(s.sent))
+			if opened != 1 || len(s.Sent) != 0 {
+				t.Errorf("mode %d: clip opened %d times and %d requests sent, want 1 and 0", mode, opened, len(s.Sent))
 			}
 		})
 	}
