@@ -219,11 +219,19 @@ repository root:
 
 ```sh
 mise run check        # build, vet, format, fix, tidy, test, and lint every module, then lint-context, lint-references, and lint-secrets; writes nothing
+mise run build        # build infer into the repository root's bin/
+mise run fmt          # format all Go source
+mise run tidy         # run go mod tidy in every module
 mise run integration  # run every module's integration tier against the AI_*_BASE_URL endpoints
 ```
 
+`currency`, `upgrade`, and the agent profile's tasks cover this module too, as
+[go-ai's Development](../../README.md#development) says.
+
 The unit tier runs the app in process against loopback endpoints and asserts what each command
-sends and writes.
+sends and writes. Each package's tests sit in its `test/` directory as an external test package,
+in `internal/app/test/` and `internal/apptest/test/`, and `internal/app`'s tests take their graph
+fixtures from `internal/apptest`. `cmd/infer` has no unit tests; the integration tier runs it.
 
 The integration tier builds `cmd/infer` and runs it against live endpoints. It reads the same
 role variables as [go-ai's tier](../../README.md#development), mapping each role's

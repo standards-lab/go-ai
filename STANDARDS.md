@@ -54,8 +54,9 @@ review, `docs/design.md`.
   what it sends, refuses, drops, and normalizes, naming no router build.
 - `architecture/standards/go-elemental/principles/tests-and-docs.md`: the public `aitest` is the
   shared fake endpoint any module's tests use, and `internal/aitest` is go-ai's format-test kit,
-  its assertions, testdata reader, and token counter; testdata recorded from an endpoint has a
-  README saying how; an integration check that can't fail is deleted.
+  its assertions, testdata reader, module-root fixture helper, token counter, and the root's
+  shared client fixtures; testdata recorded from an endpoint has a README saying how; an
+  integration check that can't fail is deleted.
 - `architecture/standards/go-elemental/principles/release-and-ci.md`: the check, currency,
   upgrade, and integration tasks run over `GO_MODULES`; each module has its own changelog;
   `go.work`'s use-list matches `GO_MODULES`; no CI job runs the integration tier.
@@ -65,6 +66,8 @@ review, `docs/design.md`.
 - `architecture/standards/go-elemental/principles/cli-applications.md`: `infer` is laid out from
   go-cli-sdk-template, and `infrastructure.go` is the only file of its composition root that names
   a format.
+- `architecture/principles/agent-separation.md`: the agent area in `.agent/`, the agent profile in
+  `mise.agent.toml`, and `MISE_ENV=agent` in the Claude settings' `env`.
 - `architecture/principles/development-secrets.md`: development-time secrets live in the
   repository's own committed, age-encrypted `fnox.toml`, each with a description.
 - `architecture/principles/comments.md`: every comment, in both modules.

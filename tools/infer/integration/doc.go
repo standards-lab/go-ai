@@ -64,7 +64,7 @@
 //	AI_AGENT_PROFILE='{"completions":{"refused_efforts":["none","minimal","xhigh","max"],"no_allowed_tools":true},"responses":{"refused_efforts":["none","xhigh"],"no_allowed_tools":true,"resend_reasoning_text":true},"messages":{"refused_efforts":["none","xhigh","max"]}}'
 //
 // Each field is backed by a recording of that deployment in go-ai's
-// format/<fmt>/testdata/vllm-0.34.0, whose README tells each:
+// format/<fmt>/test/testdata/vllm-0.34.0, whose README tells each:
 //
 //   - completions refused_efforts: effort_none.json, effort_minimal.json,
 //     effort_xhigh.json, and effort_max.json, each a 400;

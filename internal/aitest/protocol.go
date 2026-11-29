@@ -10,8 +10,8 @@ import (
 	"github.com/standards-lab/go-ai/protocol"
 )
 
-// ReadTestdata returns the file name under the test's testdata directory, failing t if it can't
-// be read.
+// ReadTestdata returns the file name under the test's testdata directory, the testdata beside
+// the running test in its package's test directory, failing t if it can't be read.
 func ReadTestdata(t testing.TB, name string) []byte {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("testdata", name))

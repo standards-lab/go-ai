@@ -19,12 +19,13 @@ alternatives leave unsaid, each rule with its reason.
    standard exists, the common interface is the operations the target APIs share, kept minimal
    (`principles/service-tiers.md`, "Standard"): the OpenAI-compatible shape is the one the model
    engines and the gateway serve.
-2. **Retry is proven by the unit tier alone** (`retry_test.go`, on `testing/synctest`), and the
-   integration tiers carry no retry or gateway scenario (`tests-and-docs.md`, "Integration and
-   acceptance suites, and where each runs"). A live gateway's 429, 503, and Retry-After are proven
-   where the gateway is, by the repository that owns all testing through it.
+2. **Retry is proven by the unit tier alone** (`retry_test.go` and `test/retry_test.go`, on
+   `testing/synctest`), and the integration tiers carry no retry or gateway scenario
+   (`tests-and-docs.md`, "Integration and acceptance suites, and where each runs"). A live
+   gateway's 429, 503, and Retry-After are proven where the gateway is, by the repository that
+   owns all testing through it.
 3. **Each format's testdata is recorded from real endpoints, streamed and unstreamed for the same
-   request, and each profile field is backed by one recorded reply** (`format/*/testdata`;
+   request, and each profile field is backed by one recorded reply** (`format/*/test/testdata`;
    `tests-and-docs.md`, "The unit tier: black-box and hermetic"). The stream tests then prove a
    folded stream equals the unstreamed reply against real replies. A profile field declares a gap
    seen on one deployment, so its recorded reply, a 400 or a 200 whose reply shows the departure,
@@ -172,8 +173,16 @@ internal packages: `internal/aitest`, go-ai's format-test kit, and `internal/nat
 Each format's testdata is recorded from llama.cpp b11669's router, from vLLM 0.33.0, and, for the
 profiles' gaps, from vLLM 0.34.0, and Chat Completions' and Open Responses' also from Azure AI
 Foundry, each set with a README that names its engine and build, says how it was recorded, and
-records what the engine departs from (rule 3). The integration tier is a root-level package of
-the base module: the check builds, vets, and lints it under its build tag, and
+records what the engine departs from (rule 3). Each package's unit tests sit in its `test/`
+directory as an external test package, with their fixtures in `test/testdata/`
+(`tests-and-docs.md`, "The unit tier"). The one exception is the root's `export_test.go`, whose
+`SetJitter` hook sets the backoff's jitter; the four tests that use it stay beside it in
+`retry_test.go`. The fixtures the root's two test packages share, a request and its reply, a
+retry policy, and a Client over a scripted transport, sit in `internal/aitest`, whose `Testdata`
+names another package's fixture from the module root.
+
+The integration tier is a root-level package of the base module, with its media in
+`integration/testdata`: the check builds, vets, and lints it under its build tag, and
 `mise run integration` runs it against the endpoints its `AI_<ROLE>_BASE_URL` variables name. No
 CI job runs it.
 
@@ -182,10 +191,12 @@ CI job runs it.
 `infer` is the convenience CLI over the base module's surface, a Go Elemental CLI laid out from
 go-cli-sdk-template (`cli-applications.md`): `cmd/infer` derives go-core's signal context and
 calls the composition root, and `internal/app` holds `app.go`, `infrastructure.go`, `domain.go`,
-and `version.go`, with its graph fixtures in `internal/apptest`. The clients are nodes of
-`infrastructure.go`, built from configuration under the tool's environment prefix, `INFER_`,
-only when a command declares them; that file is the only one in the composition root that names
-a format, as it is the only one that names a provider.
+and `version.go`, with its graph fixtures in `internal/apptest`. Their unit tests sit in
+`internal/app/test/` and `internal/apptest/test/`; `cmd/infer` is `package main`, which the
+integration tier tests as a subprocess. The clients are nodes of `infrastructure.go`, built from
+configuration under the tool's environment prefix, `INFER_`, only when a command declares them;
+that file is the only one in the composition root that names a format, as it is the only one that
+names a provider.
 
 Its module requires go-ai, go-cli-sdk, and go-core, each at a pinned release, and nothing else:
 go-ai at `v0.6.0`, the release that reads SSE through go-core's decoder, go-cli-sdk at `v0.4.0`,
@@ -326,11 +337,12 @@ depguard rules hold them too, and the check runs golangci-lint a second time und
 `integration` build tag, so each integration tier is linted as well.
 
 - **testpackage** keeps tests black-box. Its skip regexp is narrowed to `export_test.go`, the one
-  white-box file allowed, whose one hook replaces the backoff's jitter: a probe the API can't
-  reach deterministically, which `tests-and-docs.md`, "The unit tier: black-box and hermetic",
-  allows. Its `allow-packages` names only the empty package name, which no package
-  has, in place of the default, `main`, so a command's tests are black-box too, in `main_test`. An
-  empty list would leave the default in force.
+  white-box file allowed, whose one hook, `SetJitter`, replaces the backoff's jitter: a probe the
+  API can't reach deterministically, which `tests-and-docs.md`, "The unit tier: black-box and
+  hermetic", allows. The tests that use it stay beside it, in the root's `retry_test.go`; every
+  other test sits in a `test/` directory. Its `allow-packages` names only the empty package name,
+  which no package has, in place of the default, `main`, so a command's tests are black-box too,
+  in `main_test`. An empty list would leave the default in force.
 - **depguard's allow entries match by prefix** unless they end in `$`, so go-ai's entries are
   anchored: the module as itself, or a package under it, never a sibling such as `go-ai-extra`.
   The infer rule's allow entry for go-ai would admit its internal packages too, so it denies
@@ -706,6 +718,26 @@ rather than in comments (`architecture/principles/comments.md`).
 
 ### Scripts
 
+- **The check runs as step scripts.** `mise run check` runs two scripts in turn.
+  `scripts/check/go.sh` first fails unless the base module requires go-core alone, then runs every
+  Go gate in each module of `GO_MODULES`, stopping at the first that fails.
+  `scripts/check/lints.sh` runs lint-context, lint-references, and lint-secrets, and fails if any
+  fails. The agent profile, `mise.agent.toml`, loaded only where `MISE_ENV=agent` is set, adds
+  `.agent/mise-tasks/`: `check:go` and `check:lints`, one per script, and `test`, `vet`, and
+  `lint`, each of which runs one gate of `go.sh` without the go-core requirement check
+  (`architecture/principles/agent-separation.md`).
+- **currency has two modes over the same scans.** `mise run currency` and `mise run upgrade` run
+  `scripts/currency.sh report` and `upgrade`. Both scan the mise tools, each module's `go`
+  directive (against the current Go minor) and direct requirements, and the workflows' action
+  pins. `report` prints one line for each pin that trails, reads the network, writes nothing, and
+  exits 1 when any it lists is not held. `upgrade` moves every trailing pin but a held one. It
+  moves the mise pins first, so the modules then move under the Go just pinned. It then sets each
+  module's `go` directive, with no toolchain line, upgrades its direct requirements, and tidies
+  it. Last, it moves the action pins.
+- **`HOLDS` keeps a pin for a stated reason.** Each line of `mise.toml`'s `HOLDS` is
+  `<item> <pin>: <reason>`, the item named as `report` names it. `report` shows a held pin with
+  its reason and does not count it as trailing, and `upgrade` skips it. The hold names the pin it
+  holds, so moving the pin ends the hold. The list is empty.
 - **currency captures each scan's output before reading it.** Each scan's command runs into a
   variable first, so under `set -e` a scan command that fails, such as a `go list` missing a
   `go.sum` entry, fails currency instead of reporting nothing.

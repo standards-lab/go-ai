@@ -31,8 +31,8 @@ for its terminal event's response.
   with `max_output_tokens` 8; status `incomplete`, `incomplete_details` `max_output_tokens`, the
   message incomplete, and the stream's terminal event `response.incomplete`.
 - `image.json`: Gemma 4 26B A4B asked "What color is this image? Answer in one word." with
-  `red.png`, a 32 by 32 image of pure red made as `../../../completions/testdata/vllm/README.md`
-  shows, as a data URL `input_image`; "Red".
+  `red.png`, a 32 by 32 image of pure red made as
+  `../../../../completions/test/testdata/vllm/README.md` shows, as a data URL `input_image`; "Red".
 - `not_found.json`: the 404 body for the model `go-ai/no-such-model`, an OpenAI-style error of
   type `NotFoundError`, param `model`, and the numeric code 404.
 

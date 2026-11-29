@@ -84,12 +84,12 @@ var framings = []framing{
 func TestGenerateStreamDeclaredEventStream(t *testing.T) {
 	srv := serveChat(t, http.StatusOK, ndjsonEvents(streamed...))
 	c := newClientFormat(t, srv.URL(), http.DefaultClient, ndjsonFormat{completions.New(completions.Options{})}, ai.Options{})
-	events, got, errs := collect(t, c.GenerateStream(t.Context(), hello()))
+	events, got, errs := collect(t, c.GenerateStream(t.Context(), aitest.Hello()))
 	if len(errs) > 0 {
 		t.Fatalf("GenerateStream errors: %v", errs)
 	}
 	sse := serveChat(t, http.StatusOK, eventStream(streamed...))
-	wantEvents, want, _ := collect(t, newClient(t, sse.URL(), ai.Options{}).GenerateStream(t.Context(), hello()))
+	wantEvents, want, _ := collect(t, newClient(t, sse.URL(), ai.Options{}).GenerateStream(t.Context(), aitest.Hello()))
 	if !reflect.DeepEqual(events, wantEvents) || !reflect.DeepEqual(got, want) {
 		t.Errorf("over NDJSON: %d events, Response %#v\nover SSE: %d events, Response %#v", len(events), got, len(wantEvents), want)
 	}
@@ -104,7 +104,7 @@ func TestGenerateStreamDeclaredEventStream(t *testing.T) {
 func TestGenerateStreamEventStreamReadError(t *testing.T) {
 	srv := serveChat(t, http.StatusOK, ndjsonEvents(streamed[:3]...)+"not JSON\n")
 	c := newClientFormat(t, srv.URL(), http.DefaultClient, ndjsonFormat{completions.New(completions.Options{})}, ai.Options{})
-	_, resp, errs := collect(t, c.GenerateStream(t.Context(), hello()))
+	_, resp, errs := collect(t, c.GenerateStream(t.Context(), aitest.Hello()))
 	if len(errs) != 1 || !errors.Is(errs[0], io.ErrUnexpectedEOF) || !strings.Contains(errs[0].Error(), "ndjson:") {
 		t.Fatalf("GenerateStream errors = %v, want one io.ErrUnexpectedEOF wrapping the reader's", errs)
 	}

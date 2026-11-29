@@ -123,14 +123,23 @@ through [mise](https://mise.jdx.dev):
 
 ```sh
 mise run check        # build, vet, format, fix, tidy, test, and lint every module, then lint-context, lint-references, and lint-secrets; writes nothing
-mise run currency     # report requirements, Go, tools, and action pins behind their latest
-mise run upgrade      # upgrade every module's go directive and requirements, and the tools, to their latest
+mise run currency     # report tools, Go, requirements, and action pins behind their latest; writes nothing
+mise run upgrade      # move every trailing pin but a held one to its latest
+mise run build        # build infer into bin/
+mise run fmt          # format all Go source
+mise run tidy         # tidy every module
 mise run integration  # run every module's integration tier against the AI_*_BASE_URL endpoints
 ```
 
-The unit tests are hermetic. They run each format against replies recorded from llama.cpp
-b11669, vLLM 0.33.0 and 0.34.0, and Azure AI Foundry, and the client against `aitest`'s loopback
-endpoint.
+`mise run check` runs the step scripts in `scripts/check/`. Under `MISE_ENV=agent`, which
+`.claude/settings.json` sets, mise loads the agent profile, `mise.agent.toml`, adding
+`.agent/mise-tasks/`: `check:go`, `check:lints`, `test`, `vet`, and `lint`. `mise.toml`'s `HOLDS`
+lists the held pins ([design](docs/design.md#scripts)).
+
+The unit tests are hermetic and sit in `<pkg>/test/`, their fixtures in `<pkg>/test/testdata/`,
+except the root's `SetJitter` tests beside `export_test.go`. They run each format against replies
+recorded from llama.cpp b11669, vLLM 0.33.0 and 0.34.0, and Azure AI Foundry, and the client
+against `aitest`'s loopback endpoint.
 
 The integration tier runs against live endpoints, one per role. Each role's variable holds an
 API root, `/v1` included, with no default. A scenario whose variable is unset skips. Each scenario

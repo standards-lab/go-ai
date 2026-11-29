@@ -72,7 +72,7 @@ var completed = &protocol.Response{
 func TestGenerateStream(t *testing.T) {
 	srv := serveChat(t, http.StatusOK, eventStream(streamed...))
 	c := newClient(t, srv.URL(), ai.Options{})
-	events, resp, errs := collect(t, c.GenerateStream(t.Context(), hello()))
+	events, resp, errs := collect(t, c.GenerateStream(t.Context(), aitest.Hello()))
 	if len(errs) > 0 {
 		t.Fatalf("GenerateStream errors: %v", errs)
 	}
@@ -100,7 +100,7 @@ func TestGenerateStreamSendsHeaderAndToken(t *testing.T) {
 		Header: http.Header{"X-Api-Key": {"k"}},
 		Token:  func(context.Context) (string, error) { return "secret", nil },
 	})
-	if _, _, errs := collect(t, c.GenerateStream(t.Context(), hello())); len(errs) > 0 {
+	if _, _, errs := collect(t, c.GenerateStream(t.Context(), aitest.Hello())); len(errs) > 0 {
 		t.Fatalf("GenerateStream errors: %v", errs)
 	}
 	h := aitest.Only(t, srv).Header
@@ -119,11 +119,11 @@ func TestGenerateStreamIgnoresEventNames(t *testing.T) {
 	}
 	named := serveChat(t, http.StatusOK, b.String())
 	unnamed := serveChat(t, http.StatusOK, eventStream(streamed...))
-	_, got, errs := collect(t, newClient(t, named.URL(), ai.Options{}).GenerateStream(t.Context(), hello()))
+	_, got, errs := collect(t, newClient(t, named.URL(), ai.Options{}).GenerateStream(t.Context(), aitest.Hello()))
 	if len(errs) > 0 {
 		t.Fatalf("GenerateStream errors: %v", errs)
 	}
-	_, want, _ := collect(t, newClient(t, unnamed.URL(), ai.Options{}).GenerateStream(t.Context(), hello()))
+	_, want, _ := collect(t, newClient(t, unnamed.URL(), ai.Options{}).GenerateStream(t.Context(), aitest.Hello()))
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Response = %#v\nwant       %#v", got, want)
 	}
@@ -135,7 +135,7 @@ func TestGenerateStreamIsLazy(t *testing.T) {
 	c := newClient(t, srv.URL(), ai.Options{
 		Token: func(context.Context) (string, error) { tokens.Add(1); return "", nil },
 	})
-	seq := c.GenerateStream(t.Context(), hello())
+	seq := c.GenerateStream(t.Context(), aitest.Hello())
 	if n := len(srv.Requests()); n != 0 || tokens.Load() != 0 {
 		t.Fatalf("before ranging: %d requests and %d tokens, want none", n, tokens.Load())
 	}
@@ -150,9 +150,9 @@ func TestGenerateStreamIsLazy(t *testing.T) {
 }
 
 func TestGenerateStreamRefusal(t *testing.T) {
-	noModel := hello()
+	noModel := aitest.Hello()
 	noModel.Model = ""
-	clash := hello()
+	clash := aitest.Hello()
 	clash.Native = []byte(`{"stream":false}`)
 	tokenErr := errors.New("token expired")
 	cases := []struct {
@@ -166,8 +166,8 @@ func TestGenerateStreamRefusal(t *testing.T) {
 	}{
 		{"invalid request", noModel, nil, http.StatusOK, "no model", 0, 0},
 		{"native clash, refused at encode", clash, nil, http.StatusOK, "native member stream clashes", 0, 0},
-		{"token source error", hello(), func(context.Context) (string, error) { return "", tokenErr }, http.StatusOK, "token expired", 0, 1},
-		{"non-2xx reply", hello(), nil, http.StatusBadRequest, "400 Bad Request: model 'm' not found", 1, 1},
+		{"token source error", aitest.Hello(), func(context.Context) (string, error) { return "", tokenErr }, http.StatusOK, "token expired", 0, 1},
+		{"non-2xx reply", aitest.Hello(), nil, http.StatusBadRequest, "400 Bad Request: model 'm' not found", 1, 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -223,7 +223,7 @@ func TestGenerateStreamBreakClosesBody(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	c := newClient(t, srv.URL, ai.Options{})
-	for e, err := range c.GenerateStream(t.Context(), hello()) {
+	for e, err := range c.GenerateStream(t.Context(), aitest.Hello()) {
 		if err != nil {
 			t.Fatalf("GenerateStream error: %v", err)
 		}
@@ -244,7 +244,7 @@ func TestGenerateStreamEndsEarly(t *testing.T) {
 		t.Run(fr.name, func(t *testing.T) {
 			srv := serveChat(t, http.StatusOK, fr.encode(streamed[:3]...))
 			c := newClientFormat(t, srv.URL(), http.DefaultClient, fr.format(), ai.Options{})
-			events, resp, errs := collect(t, c.GenerateStream(t.Context(), hello()))
+			events, resp, errs := collect(t, c.GenerateStream(t.Context(), aitest.Hello()))
 			if len(errs) != 1 || !errors.Is(errs[0], io.ErrUnexpectedEOF) {
 				t.Fatalf("GenerateStream errors = %v, want one io.ErrUnexpectedEOF", errs)
 			}
@@ -358,7 +358,7 @@ func TestGenerateStreamError(t *testing.T) {
 					})}, fr.format(), ai.Options{})
 					var acc protocol.Accumulator
 					var errs []error
-					for e, err := range c.GenerateStream(ctx, hello()) {
+					for e, err := range c.GenerateStream(ctx, aitest.Hello()) {
 						if err != nil {
 							errs = append(errs, err)
 							continue
@@ -419,7 +419,7 @@ func testGenerateStreamCancel(t *testing.T, fr framing) {
 	var acc protocol.Accumulator
 	var text strings.Builder
 	var errs []error
-	for e, err := range c.GenerateStream(ctx, hello()) {
+	for e, err := range c.GenerateStream(ctx, aitest.Hello()) {
 		if err != nil {
 			errs = append(errs, err)
 			continue
@@ -458,7 +458,7 @@ func TestGenerateStreamConnectionDropped(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	c := newClient(t, srv.URL, ai.Options{})
-	_, resp, errs := collect(t, c.GenerateStream(t.Context(), hello()))
+	_, resp, errs := collect(t, c.GenerateStream(t.Context(), aitest.Hello()))
 	if len(errs) != 1 || !errors.Is(errs[0], io.ErrUnexpectedEOF) {
 		t.Fatalf("GenerateStream errors = %v, want one io.ErrUnexpectedEOF", errs)
 	}
@@ -481,7 +481,7 @@ func TestGenerateStreamErrorFrame(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := serveChat(t, http.StatusOK, eventStream(tc.chunks...))
 			c := newClient(t, srv.URL(), ai.Options{})
-			events, resp, errs := collect(t, c.GenerateStream(t.Context(), hello()))
+			events, resp, errs := collect(t, c.GenerateStream(t.Context(), aitest.Hello()))
 			if len(errs) > 0 {
 				t.Fatalf("GenerateStream errors = %v, want none", errs)
 			}
@@ -514,11 +514,11 @@ func TestGenerateStreamIgnoresPings(t *testing.T) {
 	}
 	pinged := serveChat(t, http.StatusOK, b.String())
 	plain := serveChat(t, http.StatusOK, eventStream(streamed...))
-	events, got, errs := collect(t, newClient(t, pinged.URL(), ai.Options{}).GenerateStream(t.Context(), hello()))
+	events, got, errs := collect(t, newClient(t, pinged.URL(), ai.Options{}).GenerateStream(t.Context(), aitest.Hello()))
 	if len(errs) > 0 {
 		t.Fatalf("GenerateStream errors: %v", errs)
 	}
-	wantEvents, want, _ := collect(t, newClient(t, plain.URL(), ai.Options{}).GenerateStream(t.Context(), hello()))
+	wantEvents, want, _ := collect(t, newClient(t, plain.URL(), ai.Options{}).GenerateStream(t.Context(), aitest.Hello()))
 	if !reflect.DeepEqual(events, wantEvents) || !reflect.DeepEqual(got, want) {
 		t.Errorf("with pings: %d events, Response %#v\nwant %d events, Response %#v", len(events), got, len(wantEvents), want)
 	}
