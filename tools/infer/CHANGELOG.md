@@ -7,6 +7,12 @@ only; go-ai's base module keeps its own, in the repository's root `CHANGELOG.md`
 
 ## [Unreleased]
 
+### Changed
+
+- Each package's unit tests sit in its `test/` directory as an external test package:
+  `internal/app`'s in `internal/app/test/` and `internal/apptest`'s in `internal/apptest/test/`.
+  No command's output or exit status changes.
+
 ## [v0.4.1] - 2026-11-28
 
 This release moves `infer` to go-ai v0.6.0 and go-core v0.14.0, with no user-visible change:

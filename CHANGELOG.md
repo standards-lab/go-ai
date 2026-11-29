@@ -7,6 +7,23 @@ only; `tools/infer` keeps its own.
 
 ## [Unreleased]
 
+### Changed
+
+- Each package's unit tests sit in its `test/` directory as an external test package
+  (`<pkg>/test/*_test.go`), with their fixtures in `<pkg>/test/testdata/`; each format's recorded
+  replies moved from `format/<fmt>/testdata` to `format/<fmt>/test/testdata`. The root's four
+  tests that use the `export_test.go` hook, `SetJitter`, stay beside it, and the fixtures both of
+  the root's test packages share sit in `internal/aitest`. No exported API changes.
+- The repository's check runs as step scripts in `scripts/check/` (`go.sh`, `lints.sh`), which
+  `mise run check` runs in turn.
+- Agent tasks live in `.agent/mise-tasks/`, loaded only by the `agent` profile (`mise.agent.toml`,
+  under `MISE_ENV=agent`): one task per check step, and `test`, `vet`, and `lint`. A person's
+  tasks are `check`, `currency`, `upgrade`, `build`, `fmt`, `tidy`, and `integration`; `build`,
+  `fmt`, and `tidy` are new.
+- `currency` and `upgrade` run `scripts/currency.sh`, the script go-core and go-database share,
+  in its `report` and `upgrade` modes; `upgrade` also moves the workflows' action pins and skips a
+  pin the `HOLDS` list in `mise.toml` names.
+
 ## [v0.6.0] - 2026-11-28
 
 This release makes go-core the base module's first requirement, for its `sse` decoder.
