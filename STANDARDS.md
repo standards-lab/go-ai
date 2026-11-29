@@ -65,6 +65,8 @@ review, `docs/design.md`.
 - `architecture/standards/go-elemental/principles/cli-applications.md`: `infer` is laid out from
   go-cli-sdk-template, and `infrastructure.go` is the only file of its composition root that names
   a format.
+- `architecture/principles/agent-separation.md`: the agent area in `.agent/`, the agent profile in
+  `mise.agent.toml`, and `MISE_ENV=agent` in the Claude settings' `env`.
 - `architecture/principles/development-secrets.md`: development-time secrets live in the
   repository's own committed, age-encrypted `fnox.toml`, each with a description.
 - `architecture/principles/comments.md`: every comment, in both modules.

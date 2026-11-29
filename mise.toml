@@ -22,72 +22,6 @@ HOLDS = '''
 
 [secrets.fnox]
 
-[tasks.check]
-description = "Hold the base module to requiring go-core alone, then build, vet, format, fix, tidy, test, and lint every module, then run lint-context, lint-references, and lint-secrets; writes nothing"
-run = '''
-set -eu
-export GOWORK=off
-cd "$MISE_PROJECT_ROOT"
-extra=$(go mod edit -json | jq -r '(.Require // [])[] | select(.Path != "github.com/standards-lab/go-core") | "  \(.Path) \(.Version)"')
-if [ -n "$extra" ]; then
-  echo "go.mod: the base module requires github.com/standards-lab/go-core alone, but it also requires:"
-  echo "$extra"
-  exit 1
-fi
-for mod in $GO_MODULES; do
-  echo "check: $mod"
-  cd "$MISE_PROJECT_ROOT/$mod"
-  go build ./...
-  go vet ./...
-  go vet -tags integration ./...
-  unformatted=$(gofmt -l .)
-  if [ -n "$unformatted" ]; then echo "gofmt: unformatted files:"; echo "$unformatted"; exit 1; fi
-  go fix -diff ./...
-  go fix -tags integration -diff ./...
-  go mod tidy -diff
-  go test -race ./...
-  golangci-lint run ./...
-  golangci-lint run --build-tags integration ./...
-done
-cd "$MISE_PROJECT_ROOT"
-fail=0
-for lint in lint-context lint-references; do
-  if ! command -v "$lint" >/dev/null; then
-    echo "FAIL: $lint is not on PATH; run mise install" >&2
-    fail=1
-  elif ! "$lint"; then
-    fail=1
-  fi
-done
-scripts/lint-secrets.sh || fail=1
-exit "$fail"
-'''
-
-# See README.md
-# See integration/doc.go
-[tasks.integration]
-description = "Run the integration tier against the endpoints the AI_*_BASE_URL variables name, giving AI_GATEWAY_TOKEN to each role whose AI_<ROLE>_TOKEN is unset"
-secrets = ["AI_GATEWAY_TOKEN"]
-run = '''
-set -eu
-export GOWORK=off
-if [ -n "${AI_GATEWAY_TOKEN-}" ]; then
-  for role in AGENT VISION AUDIO EMBEDDING TRANSCRIPTION TOKENIZE; do
-    eval "base=\${AI_${role}_BASE_URL-} token=\${AI_${role}_TOKEN-}"
-    if [ -n "$base" ] && [ -z "$token" ]; then
-      export "AI_${role}_TOKEN=$AI_GATEWAY_TOKEN"
-    fi
-  done
-  unset base token
-fi
-for mod in $GO_MODULES; do
-  cd "$MISE_PROJECT_ROOT/$mod"
-  [ -d integration ] || continue
-  echo "integration: $mod"
-  go test -race -tags integration -count=1 -v ./integration/...
-done
-'''
-
 [tasks.currency]
 description = "Report every mise tool, Go version, requirement, and action pin behind its latest, a held one with its reason; writes nothing"
 run = "scripts/currency.sh report"
@@ -95,3 +29,7 @@ run = "scripts/currency.sh report"
 [tasks.upgrade]
 description = "Bump the mise tools, then each module's go directive (to the current Go minor, with no toolchain line) and direct requirements, with a tidy, then the action pins, to their latest, but a held one; rewrites mise.toml, go.mod, go.sum, and the workflows"
 run = "scripts/currency.sh upgrade"
+
+[tasks.fmt]
+description = "Format all Go source"
+run = "gofmt -w ."
