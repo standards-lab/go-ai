@@ -9,17 +9,16 @@ import (
 	"testing"
 )
 
-// Testdata returns the path, from the working directory, of a fixture under pkg's test/testdata,
-// for a test to read another package's fixtures in place: pkg is a package's slash-separated
-// directory in the module, such as "format/completions", and elem, joined, the fixture's path
-// under the package's test/testdata. The module's root is the directory of the go.mod nearest the
-// working directory, as `go test` runs a package's tests in its own directory. A fixture that
-// isn't there fails t.
+// Testdata returns the absolute path of a fixture under pkg's test/testdata, for a test to read
+// another package's fixtures in place: pkg is a package's slash-separated directory in the
+// module, such as "format/completions", and elem, joined, the fixture's path under the package's
+// test/testdata. The module's root is the directory of the go.mod nearest the working directory,
+// as `go test` runs a package's tests in its own directory. A fixture that isn't there fails t.
 func Testdata(t testing.TB, pkg string, elem ...string) string {
 	t.Helper()
 	dir, err := os.Getwd()
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("aitest: %v", err)
 	}
 	root, err := moduleRoot(dir)
 	if err != nil {
@@ -29,10 +28,7 @@ func Testdata(t testing.TB, pkg string, elem ...string) string {
 	for _, e := range elem {
 		parts = append(parts, filepath.FromSlash(e))
 	}
-	path, err := filepath.Rel(dir, filepath.Join(parts...))
-	if err != nil {
-		t.Fatal(err)
-	}
+	path := filepath.Join(parts...)
 	if _, err := os.Stat(path); err != nil {
 		t.Fatalf("aitest: %v", err)
 	}

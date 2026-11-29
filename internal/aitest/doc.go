@@ -1,10 +1,9 @@
 // Package aitest is go-ai's format-test kit: the assertions its test packages make of encoded
 // bodies, refusals, decoded responses, and the requests an endpoint received, a reader of each
 // test's recorded testdata and a namer of another package's, and a token source that counts its
-// calls. It also holds the fixtures the root package's two test packages share, the retry tests
-// beside its export_test.go and the black-box tests in its test directory: a request and its
-// reply, a retry policy, and a Client over a scripted transport. It serves no endpoint: a test
-// that needs one starts the public package github.com/standards-lab/go-ai/aitest.
+// calls. It also holds the root package's shared client fixtures: a request and its reply, a
+// retry policy, and a Client over a scripted transport. It serves no endpoint: a test that needs
+// one starts the public package github.com/standards-lab/go-ai/aitest.
 //
 // Its exported identifiers:
 //
