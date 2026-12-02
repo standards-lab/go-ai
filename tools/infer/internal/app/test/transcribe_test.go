@@ -160,16 +160,16 @@ func TestTranscribe_Chat(t *testing.T) {
 	}
 	parts, _ := userContent(t, body).([]any)
 	if len(parts) != 2 {
-		t.Fatalf("user content = %v, want the clip and the instruction", userContent(t, body))
+		t.Fatalf("user content = %v, want the instruction and the clip", userContent(t, body))
 	}
-	audio, _ := parts[0].(map[string]any)
+	text, _ := parts[0].(map[string]any)
+	if text["type"] != "text" || text["text"] != ai.TranscriptionInstruction("") {
+		t.Errorf("first part = %v, want go-ai's transcription instruction", text)
+	}
+	audio, _ := parts[1].(map[string]any)
 	input, _ := audio["input_audio"].(map[string]any)
 	if audio["type"] != "input_audio" || input["data"] != base64.StdEncoding.EncodeToString(clipBytes) || input["format"] != "wav" {
-		t.Errorf("first part = %v, want the clip as input_audio, base64, format wav", audio)
-	}
-	text, _ := parts[1].(map[string]any)
-	if text["type"] != "text" || text["text"] != ai.TranscriptionInstruction("") {
-		t.Errorf("second part = %v, want go-ai's transcription instruction", text)
+		t.Errorf("second part = %v, want the clip as input_audio, base64, format wav", audio)
 	}
 }
 
@@ -208,7 +208,7 @@ func TestTranscribe_ChatThroughMessages(t *testing.T) {
 
 	wantCode(t, r, process.ExitFailure)
 	want := "infer transcribe: --mode chat needs a format that carries audio; --format messages doesn't: " +
-		"ai: transcribe: messages: input 0: content 0: part protocol.InputAudio has no Messages form\n"
+		"ai: transcribe: messages: input 0: content 1: part protocol.InputAudio has no Messages form\n"
 	if r.stderr != want {
 		t.Errorf("stderr = %q, want %q", r.stderr, want)
 	}

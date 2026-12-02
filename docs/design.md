@@ -199,9 +199,9 @@ that file is the only one in the composition root that names a format, as it is 
 names a provider.
 
 Its module requires go-ai, go-cli-sdk, and go-core, each at a pinned release, and nothing else:
-go-ai at `v0.6.0`, the release that reads SSE through go-core's decoder, go-cli-sdk at `v0.4.0`,
-and go-core at `v0.15.0`. A further requirement enters
-only under `dependencies.md`, "Sourcing", and the README states it.
+go-ai at `v0.7.0`, the release that sends chat-mode transcription's instruction before the clip,
+go-cli-sdk at `v0.4.0`, and go-core at `v0.15.0`. A further requirement enters only under
+`dependencies.md`, "Sourcing", and the README states it.
 
 **Each run talks to one endpoint.** The root flags `--base-url`, `--format`, and `--model`,
 accepted at any depth, each override a variable, `INFER_BASE_URL`, `INFER_FORMAT`, and
