@@ -35,11 +35,11 @@ const (
 	TranscribeRoute TranscriptionMode = iota
 	// TranscribeChat sends the clip to the model as a chat request in the Client's format, for
 	// an endpoint with no transcription route, such as vLLM serving Gemma 4: one user message of
-	// the clip as an InputAudio part and an instruction, through the format's route, as Generate
-	// sends. It needs a format that carries audio, which today is Chat Completions; Messages
-	// refuses audio, and Transcribe refuses the request before anything is sent. It reads the
-	// clip whole, as the request's body holds it. Prompt is the instruction, in place of
-	// TranscriptionInstruction's. As the route does, it returns a whole transcript or an error: a
+	// an instruction and then the clip as an InputAudio part, the order Gemma 4's model card
+	// gives, through the format's route, as Generate sends. It needs a format that carries
+	// audio, which today is Chat Completions; Messages refuses audio, and Transcribe refuses the
+	// request before anything is sent. It reads the clip whole, as the request's body holds it.
+	// Prompt is the instruction, in place of TranscriptionInstruction's. As the route does, it returns a whole transcript or an error: a
 	// reply the model didn't complete is an *IncompleteTranscriptError.
 	TranscribeChat
 )
@@ -137,7 +137,7 @@ type TranscriptionRequest struct {
 	// Prompt guides the transcription; empty sends none. In TranscribeRoute it is the route's
 	// prompt field, a decoding hint whose effect is the endpoint's: OpenAI reads it as preceding
 	// context, while llama.cpp sends it to the model in place of its own transcription
-	// instruction. In TranscribeChat it is the instruction the model is given beside the clip,
+	// instruction. In TranscribeChat it is the instruction the model is given before the clip,
 	// in place of TranscriptionInstruction's.
 	Prompt string
 	// Native is the native tier of TranscribeRoute: form fields sent as they are beside the
@@ -212,18 +212,19 @@ type TranscriptionUsage struct {
 // returns.
 //
 // In TranscribeChat, it sends one request in the Client's format, to its route: Model, and one user
-// message of the clip as a protocol.InputAudio part, in the format FileName's extension gives, and
-// the instruction as an InputText part, Prompt or else TranscriptionInstruction's, bounded by
-// MaxOutputTokens when it is set, with ChatNative as its native tier. It reads the clip whole, as
-// the request's body holds it. It needs a format that carries audio, which today is Chat
-// Completions. It refuses a nil request, one with no model or Open, a FileName whose extension
-// isn't .wav or .mp3, a negative MaxOutputTokens, any Native field, a ChatNative the format
-// refuses, and a format that refuses audio, such as Messages, before the clip is opened, the token
-// source is called, or anything is sent; an empty clip, which protocol.Request.Validate refuses, is
-// refused once it is read, before it is sent. Text is the reply's output text, and Usage is the
-// reply's usage. As the route returns a whole transcript or an error, so does chat mode: a reply
-// whose status isn't completed, such as one the model stopped at its output token bound, returns an
-// *IncompleteTranscriptError and no Transcription, and is not sent again.
+// message of the instruction as an InputText part, Prompt or else TranscriptionInstruction's, and
+// then the clip as a protocol.InputAudio part, in the format FileName's extension gives, the order
+// Gemma 4's model card gives, bounded by MaxOutputTokens when it is set, with ChatNative as its
+// native tier. It reads the clip whole, as the request's body holds it. It needs a format that
+// carries audio, which today is Chat Completions. It refuses a nil request, one with no model or
+// Open, a FileName whose extension isn't .wav or .mp3, a negative MaxOutputTokens, any Native
+// field, a ChatNative the format refuses, and a format that refuses audio, such as Messages, before
+// the clip is opened, the token source is called, or anything is sent; an empty clip, which
+// protocol.Request.Validate refuses, is refused once it is read, before it is sent. Text is the
+// reply's output text, and Usage is the reply's usage. As the route returns a whole transcript or
+// an error, so does chat mode: a reply whose status isn't completed, such as one the model stopped
+// at its output token bound, returns an *IncompleteTranscriptError and no Transcription, and is not
+// sent again.
 func (c *Client) Transcribe(ctx context.Context, req *TranscriptionRequest) (*Transcription, error) {
 	if req == nil {
 		return nil, errors.New("ai: transcribe: no request")
@@ -435,8 +436,8 @@ func chatRequest(req *TranscriptionRequest, data []byte, audioFormat protocol.Au
 		Input: []protocol.Item{protocol.Message{
 			Role: protocol.RoleUser,
 			Content: []protocol.ContentPart{
-				protocol.InputAudio{Data: data, Format: audioFormat},
 				protocol.InputText{Text: instruction},
+				protocol.InputAudio{Data: data, Format: audioFormat},
 			},
 		}},
 	}

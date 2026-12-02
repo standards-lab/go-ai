@@ -93,22 +93,22 @@ Nine decisions, each with its reason:
    Transcription has two modes. `TranscribeRoute`, the zero value, uploads the clip to
    `audio/transcriptions`. `TranscribeChat` is for an endpoint whose audio model has no
    transcription route, as vLLM serving Gemma 4 has none: it sends one request in the Client's own
-   format, to its route, with `Model` and one user message of the clip as a `protocol.InputAudio`
-   part, its format from `FileName`'s extension (.wav or .mp3), then the instruction as an
-   `InputText` part: `Prompt`, or else `TranscriptionInstruction(Language)`, Gemma 4's model card's
-   transcription prompt, naming the language when set. `Text` joins the reply's output text, and
-   `Usage` is the reply's usage. Chat mode returns a whole transcript or an error, as the route
-   does: a reply whose status isn't completed, most often one incomplete because the model stopped
-   at its output token bound, the request's `MaxOutputTokens` or else the engine's default, returns
-   an `*IncompleteTranscriptError` naming the status, the reason, its cause, and what to do, and no
-   `Transcription`. It is not retried, as the same clip meets the same bound again. Chat mode needs
-   a format that carries audio, Chat Completions today. Before the clip is opened or anything is
-   sent, it encodes a request of the same shape with a placeholder clip, so a format that refuses
-   audio, such as Messages, refuses it there; any `Native` form field and an extension other than
-   .wav or .mp3 are refused earlier still. `New` refuses any other mode. The mode is the caller's,
-   set once per client: probing the route and falling back to chat would cost a request per call and
-   hide a misconfigured endpoint, and pinning Chat Completions in the root package would make the
-   transport name a format.
+   format, to its route, with `Model` and one user message of the instruction as an `InputText`
+   part, `Prompt` or else `TranscriptionInstruction(Language)`, Gemma 4's model card's transcription
+   prompt, naming the language when set, then the clip as a `protocol.InputAudio` part, its format
+   from `FileName`'s extension (.wav or .mp3): the card puts the audio after the text. `Text` joins
+   the reply's output text, and `Usage` is the reply's usage. Chat mode returns a whole transcript
+   or an error, as the route does: a reply whose status isn't completed, most often one incomplete
+   because the model stopped at its output token bound, the request's `MaxOutputTokens` or else the
+   engine's default, returns an `*IncompleteTranscriptError` naming the status, the reason, its
+   cause, and what to do, and no `Transcription`. It is not retried, as the same clip meets the same
+   bound again. Chat mode needs a format that carries audio, Chat Completions today. Before the clip
+   is opened or anything is sent, it encodes a request of the same shape with a placeholder clip, so
+   a format that refuses audio, such as Messages, refuses it there; any `Native` form field and an
+   extension other than .wav or .mp3 are refused earlier still. `New` refuses any other mode. The
+   mode is the caller's, set once per client: probing the route and falling back to chat would cost
+   a request per call and hide a misconfigured endpoint, and pinning Chat Completions in the root
+   package would make the transport name a format.
 
 ## Modules
 
@@ -200,7 +200,7 @@ names a provider.
 
 Its module requires go-ai, go-cli-sdk, and go-core, each at a pinned release, and nothing else:
 go-ai at `v0.6.0`, the release that reads SSE through go-core's decoder, go-cli-sdk at `v0.4.0`,
-and go-core at `v0.14.0`. A further requirement enters
+and go-core at `v0.15.0`. A further requirement enters
 only under `dependencies.md`, "Sourcing", and the README states it.
 
 **Each run talks to one endpoint.** The root flags `--base-url`, `--format`, and `--model`,
