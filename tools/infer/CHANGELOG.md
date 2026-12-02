@@ -9,6 +9,7 @@ only; go-ai's base module keeps its own, in the repository's root `CHANGELOG.md`
 
 ### Changed
 
+- Requires go-core v0.15.0, in place of v0.14.0.
 - Each package's unit tests sit in its `test/` directory as an external test package:
   `internal/app`'s in `internal/app/test/` and `internal/apptest`'s in `internal/apptest/test/`.
   No command's output or exit status changes.

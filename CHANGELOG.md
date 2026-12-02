@@ -9,6 +9,7 @@ only; `tools/infer` keeps its own.
 
 ### Changed
 
+- Requires go-core v0.15.0, in place of v0.14.0.
 - Each package's unit tests sit in its `test/` directory as an external test package
   (`<pkg>/test/*_test.go`), with their fixtures in `<pkg>/test/testdata/`; each format's recorded
   replies moved from `format/<fmt>/testdata` to `format/<fmt>/test/testdata`. The root's four

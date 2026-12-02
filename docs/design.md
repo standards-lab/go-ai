@@ -200,7 +200,7 @@ names a provider.
 
 Its module requires go-ai, go-cli-sdk, and go-core, each at a pinned release, and nothing else:
 go-ai at `v0.6.0`, the release that reads SSE through go-core's decoder, go-cli-sdk at `v0.4.0`,
-and go-core at `v0.14.0`. A further requirement enters
+and go-core at `v0.15.0`. A further requirement enters
 only under `dependencies.md`, "Sourcing", and the README states it.
 
 **Each run talks to one endpoint.** The root flags `--base-url`, `--format`, and `--model`,
