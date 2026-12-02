@@ -243,14 +243,14 @@ func TestTranscribeChatRequest(t *testing.T) {
 				len(body.Messages[0].Content) != 2 {
 				t.Fatalf("body = %s, want the model and one user message of two parts", got.Body)
 			}
-			audio, text := body.Messages[0].Content[0], body.Messages[0].Content[1]
+			text, audio := body.Messages[0].Content[0], body.Messages[0].Content[1]
+			if text.Type != "text" || text.Text != tc.instruction {
+				t.Errorf("part 0 = %s %q, want text %q", text.Type, text.Text, tc.instruction)
+			}
 			if audio.Type != "input_audio" || audio.InputAudio.Format != tc.format ||
 				audio.InputAudio.Data != base64.StdEncoding.EncodeToString(clip) {
-				t.Errorf("part 0 = %s %s with %d characters of data, want input_audio %s of the clip",
+				t.Errorf("part 1 = %s %s with %d characters of data, want input_audio %s of the clip",
 					audio.Type, audio.InputAudio.Format, len(audio.InputAudio.Data), tc.format)
-			}
-			if text.Type != "text" || text.Text != tc.instruction {
-				t.Errorf("part 1 = %s %q, want text %q", text.Type, text.Text, tc.instruction)
 			}
 		})
 	}
@@ -501,7 +501,7 @@ func TestTranscribeChatRefusesRequest(t *testing.T) {
 			return r
 		}, "MaxOutputTokens -1 is negative"},
 		{"a format that refuses audio", true, func(r *ai.TranscriptionRequest) *ai.TranscriptionRequest { return r },
-			"messages: input 0: content 0: part protocol.InputAudio has no Messages form"},
+			"messages: input 0: content 1: part protocol.InputAudio has no Messages form"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

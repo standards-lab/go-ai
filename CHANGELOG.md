@@ -7,8 +7,18 @@ only; `tools/infer` keeps its own.
 
 ## [Unreleased]
 
+## [v0.7.0] - 2026-12-02
+
+This release sends chat-mode transcription's instruction before the clip, the order Gemma 4's
+model card gives, and moves the base module to go-core v0.15.0.
+
 ### Changed
 
+- Chat-mode `Transcribe` sends one user message of the instruction as text and then the clip as
+  input audio, in place of the clip and then the instruction, as Gemma 4's model card orders a
+  transcription request. Every chat-mode caller now sends the instruction first, whether
+  `TranscriptionInstruction`'s or its own `Prompt`. Route mode is unchanged. With the clip first,
+  a clip that holds no speech, at temperature 0, came back as the instruction's formatting half.
 - Requires go-core v0.15.0, in place of v0.14.0.
 - Each package's unit tests sit in its `test/` directory as an external test package
   (`<pkg>/test/*_test.go`), with their fixtures in `<pkg>/test/testdata/`; each format's recorded
@@ -361,7 +371,8 @@ one.
 - The release workflow, which makes a GitHub release from `CHANGELOG.md` for a `v*` tag and from
   `tools/infer/CHANGELOG.md` for a `tools/infer/v*` tag.
 
-[Unreleased]: https://github.com/standards-lab/go-ai/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/standards-lab/go-ai/compare/v0.7.0...HEAD
+[v0.7.0]: https://github.com/standards-lab/go-ai/releases/tag/v0.7.0
 [v0.6.0]: https://github.com/standards-lab/go-ai/releases/tag/v0.6.0
 [v0.5.0]: https://github.com/standards-lab/go-ai/releases/tag/v0.5.0
 [v0.4.0]: https://github.com/standards-lab/go-ai/releases/tag/v0.4.0
