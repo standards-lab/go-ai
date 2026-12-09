@@ -124,7 +124,7 @@ and the tags each module is released under.
    never enter the library's module. A nested module's directory is outside its parent's module
    zip, so a caller that imports go-ai never fetches what `infer` requires.
 2. **Each `go.mod` says `go 1.27`**, the current minor, as go-core's, go-cli-sdk's, and
-   go-storage's do; `mise.toml` pins the toolchain, Go 1.27.4, which CI and a developer's machine
+   go-storage's do; `mise.toml` pins the toolchain, Go 1.27.5, which CI and a developer's machine
    both read; `mise run upgrade` moves the minor.
 3. **The base module requires go-core alone, and the check holds it there in two steps.** A
    strict depguard rule allows the standard library, go-core, and the module's own packages in
