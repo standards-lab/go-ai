@@ -25,7 +25,8 @@
 //   - [SkipDeclared] skips a test whose run infer refused for a gap the
 //     role's profile declares.
 //   - [Media] returns the path of a medium the suite sends: an image or an
-//     audio clip of go-ai's own integration testdata.
+//     audio clip of go-ai's own integration testdata, skipping the test
+//     when that directory is absent and failing it when the medium is.
 //
 // Beside the baseline command tree, the suite runs infer's commands against
 // live endpoints, each named by an AI_<ROLE>_BASE_URL variable, as go-ai's

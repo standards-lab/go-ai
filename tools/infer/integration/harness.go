@@ -2,7 +2,9 @@ package integration
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -179,17 +181,25 @@ func SkipDeclared(t testing.TB, baseVariable string, res processtest.Result) {
 const mediaDir = "../../../integration/testdata"
 
 // Media returns the absolute path of the integration medium name, such as
-// shapes.png, failing t when it can't be found. The path is absolute
-// because the program runs in the module root, not in the suite's
-// directory.
+// shapes.png, read in place from the base module's integration/testdata.
+// The path is absolute because the program runs in the module root, not in
+// the suite's directory. When that directory is absent, as it is beside
+// infer's module zip, Media skips t, naming the directory; when the
+// directory is present and name isn't in it, Media fails t.
 func Media(t testing.TB, name string) string {
 	t.Helper()
-	path, err := filepath.Abs(filepath.Join(mediaDir, name))
+	dir, err := filepath.Abs(mediaDir)
 	if err != nil {
 		t.Fatalf("media %s: %v", name, err)
 	}
-	if _, err := os.Stat(path); err != nil {
+	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+		t.Skipf("media %s: no media directory at %s, as beside infer's module zip", name, dir)
+	} else if err != nil {
 		t.Fatalf("media %s: %v", name, err)
+	}
+	path := filepath.Join(dir, name)
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("media %s: the media directory %s is present, and %s isn't read: %v", name, dir, name, err)
 	}
 	return path
 }

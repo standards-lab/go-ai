@@ -3,6 +3,8 @@ package integration_test
 import (
 	"fmt"
 	"os"
+	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -245,5 +247,70 @@ func TestSkipDeclared(t *testing.T) {
 				t.Errorf("%s: skip = %q, want it to name %q", tc.name, rec.String(), want)
 			}
 		}
+	}
+}
+
+type stopRecorder struct {
+	testing.TB
+	skipped, failed string
+}
+
+func (r *stopRecorder) Helper() {}
+
+func (r *stopRecorder) Skipf(format string, args ...any) {
+	r.skipped = fmt.Sprintf(format, args...)
+	runtime.Goexit()
+}
+
+func (r *stopRecorder) Fatalf(format string, args ...any) {
+	r.failed = fmt.Sprintf(format, args...)
+	runtime.Goexit()
+}
+
+func media(t *testing.T, name string) (string, *stopRecorder) {
+	rec := &stopRecorder{TB: t}
+	var path string
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		path = integration.Media(rec, name)
+	}()
+	<-done
+	return path, rec
+}
+
+func TestMedia(t *testing.T) {
+	for _, name := range []string{"shapes.png", "phrase.wav"} {
+		path, rec := media(t, name)
+		if rec.skipped != "" || rec.failed != "" {
+			t.Fatalf("%s: skipped %q, failed %q", name, rec.skipped, rec.failed)
+		}
+		if !filepath.IsAbs(path) || filepath.Base(path) != name {
+			t.Errorf("Media(%s) = %q, want an absolute path to it", name, path)
+		}
+		if _, err := os.Stat(path); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+func TestMedia_MissingFile(t *testing.T) {
+	_, rec := media(t, "no-such-medium.png")
+	if rec.skipped != "" || !strings.Contains(rec.failed, "no-such-medium.png") {
+		t.Errorf("skipped %q, failed %q", rec.skipped, rec.failed)
+	}
+}
+
+func TestMedia_DirectoryAbsent(t *testing.T) {
+	root := t.TempDir()
+	suite := filepath.Join(root, "tools", "infer", "integration")
+	if err := os.MkdirAll(suite, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(suite)
+	_, rec := media(t, "shapes.png")
+	dir := filepath.Join(root, "integration", "testdata")
+	if rec.failed != "" || !strings.Contains(rec.skipped, "no media directory at "+dir) {
+		t.Errorf("skipped %q, failed %q", rec.skipped, rec.failed)
 	}
 }

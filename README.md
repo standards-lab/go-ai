@@ -123,7 +123,7 @@ through [mise](https://mise.jdx.dev):
 
 ```sh
 mise run check        # build, vet, format, fix, tidy, test, and lint every module, then lint-context, lint-references, and lint-secrets; writes nothing
-mise run currency     # report tools, Go, requirements, and action pins behind their latest; writes nothing
+mise run currency     # report tools, Go, toolchain lines, requirements, and action pins behind their latest; writes nothing
 mise run upgrade      # move every trailing pin but a held one to its latest
 mise run build        # build infer into bin/
 mise run fmt          # format all Go source

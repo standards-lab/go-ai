@@ -7,11 +7,21 @@ only; go-ai's base module keeps its own, in the repository's root `CHANGELOG.md`
 
 ## [Unreleased]
 
+## [v0.4.2] - 2026-12-10
+
+This release moves `infer` to go-ai v0.7.0, whose chat-mode transcription sends the instruction
+before the clip, go-cli-sdk v0.5.0, and go-core v0.15.0. It requires go-ai v0.7.0, go-cli-sdk
+v0.5.0, and go-core v0.15.0, and nothing else.
+
 ### Changed
 
 - Requires go-ai v0.7.0, in place of v0.6.0. `transcribe --mode chat` sends the instruction
   before the audio, in one user message.
+- Requires go-cli-sdk v0.5.0, in place of v0.4.0.
 - Requires go-core v0.15.0, in place of v0.14.0.
+- The integration suite skips a scenario that sends a medium when go-ai's `integration/testdata`
+  directory is absent, naming the directory; with the directory present, a missing medium still
+  fails the scenario.
 - Each package's unit tests sit in its `test/` directory as an external test package:
   `internal/app`'s in `internal/app/test/` and `internal/apptest`'s in `internal/apptest/test/`.
   No command's output or exit status changes.
@@ -188,7 +198,8 @@ go-ai v0.1.0, go-cli-sdk v0.4.0, and go-core v0.12.0, and nothing else.
   `AI_<ROLE>_TOKEN` and `AI_<ROLE>_HEADER` map onto `INFER_TOKEN` and `INFER_HEADER`, and no
   scenario's log shows their values.
 
-[Unreleased]: https://github.com/standards-lab/go-ai/compare/tools/infer/v0.4.1...HEAD
+[Unreleased]: https://github.com/standards-lab/go-ai/compare/tools/infer/v0.4.2...HEAD
+[v0.4.2]: https://github.com/standards-lab/go-ai/compare/tools/infer/v0.4.1...tools/infer/v0.4.2
 [v0.4.1]: https://github.com/standards-lab/go-ai/releases/tag/tools/infer/v0.4.1
 [v0.4.0]: https://github.com/standards-lab/go-ai/releases/tag/tools/infer/v0.4.0
 [v0.3.1]: https://github.com/standards-lab/go-ai/releases/tag/tools/infer/v0.3.1
