@@ -3,6 +3,8 @@ package integration_test
 import (
 	"fmt"
 	"os"
+	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -245,5 +247,87 @@ func TestSkipDeclared(t *testing.T) {
 				t.Errorf("%s: skip = %q, want it to name %q", tc.name, rec.String(), want)
 			}
 		}
+	}
+}
+
+type stopRecorder struct {
+	testing.TB
+	skipped, failed string
+}
+
+func (r *stopRecorder) Helper() {}
+
+func (r *stopRecorder) Skipf(format string, args ...any) {
+	r.skipped = fmt.Sprintf(format, args...)
+	runtime.Goexit()
+}
+
+func (r *stopRecorder) Fatalf(format string, args ...any) {
+	r.failed = fmt.Sprintf(format, args...)
+	runtime.Goexit()
+}
+
+func media(t *testing.T, name string) (string, *stopRecorder) {
+	rec := &stopRecorder{TB: t}
+	var path string
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		path = integration.Media(rec, name)
+	}()
+	<-done
+	return path, rec
+}
+
+func mediaLayout(t *testing.T, media ...string) string {
+	t.Helper()
+	root := t.TempDir()
+	suite := filepath.Join(root, "tools", "infer", "integration")
+	if err := os.MkdirAll(suite, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(root, "integration", "testdata")
+	if media != nil {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range media {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	t.Chdir(suite)
+	return dir
+}
+
+func TestMedia(t *testing.T) {
+	names := []string{"shapes.png", "phrase.wav"}
+	dir := mediaLayout(t, names...)
+	for _, name := range names {
+		path, rec := media(t, name)
+		if rec.skipped != "" || rec.failed != "" {
+			t.Fatalf("%s: skipped %q, failed %q", name, rec.skipped, rec.failed)
+		}
+		if want := filepath.Join(dir, name); path != want {
+			t.Errorf("Media(%s) = %q, want %q", name, path, want)
+		}
+	}
+}
+
+func TestMedia_MissingFile(t *testing.T) {
+	dir := mediaLayout(t, "shapes.png")
+	_, rec := media(t, "no-such-medium.png")
+	want := "the media directory " + dir + " is present, and no-such-medium.png isn't read"
+	if rec.skipped != "" || !strings.Contains(rec.failed, want) {
+		t.Errorf("skipped %q, failed %q, want it to fail naming %q", rec.skipped, rec.failed, want)
+	}
+}
+
+func TestMedia_DirectoryAbsent(t *testing.T) {
+	dir := mediaLayout(t)
+	_, rec := media(t, "shapes.png")
+	if rec.failed != "" || !strings.Contains(rec.skipped, "no media directory at "+dir) {
+		t.Errorf("skipped %q, failed %q", rec.skipped, rec.failed)
 	}
 }

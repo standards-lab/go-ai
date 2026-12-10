@@ -200,7 +200,7 @@ names a provider.
 
 Its module requires go-ai, go-cli-sdk, and go-core, each at a pinned release, and nothing else:
 go-ai at `v0.7.0`, the release that sends chat-mode transcription's instruction before the clip,
-go-cli-sdk at `v0.4.0`, and go-core at `v0.15.0`. A further requirement enters only under
+go-cli-sdk at `v0.5.0`, and go-core at `v0.15.0`. A further requirement enters only under
 `dependencies.md`, "Sourcing", and the README states it.
 
 **Each run talks to one endpoint.** The root flags `--base-url`, `--format`, and `--model`,
@@ -705,10 +705,12 @@ rather than in comments (`architecture/principles/comments.md`).
   while the stream is held.
 - **The integration tier** builds the program once per run in TestMain; without the build tag the
   harness only type-checks and needs no binary, so the unit tier runs its untagged tests of the
-  harness's mapping of a role's variables and of SkipDeclared. Every scenario on an endpoint runs
-  through runOn, so each gets the declared-gap skip. It reads go-ai's own integration testdata in
-  place, so the repository holds one copy of the media and one account of where it came from; the
-  tier runs from a checkout of go-ai, where that directory is always beside `tools/infer`.
+  harness's mapping of a role's variables, of SkipDeclared, and of Media. Every scenario on an
+  endpoint runs through runOn, so each gets the declared-gap skip. It reads go-ai's own
+  integration testdata in place, so the repository holds one copy of the media and one account of
+  where it came from; the tier runs from a checkout of go-ai, where that directory is beside
+  `tools/infer`. Where it is absent, Media skips its test, naming the directory; where it is
+  present and a medium isn't, Media fails the test.
   TestChatReasoningEffort runs on the vision endpoint, not the agent's: gpt-oss-120b speaks
   Harmony, which always reasons, and vLLM 0.33.0 refuses its effort none with a 400 through Chat
   Completions and Open Responses and reasons anyway under Messages' thinking disabled, where
@@ -728,12 +730,13 @@ rather than in comments (`architecture/principles/comments.md`).
   (`architecture/principles/agent-separation.md`).
 - **currency has two modes over the same scans.** `mise run currency` and `mise run upgrade` run
   `scripts/currency.sh report` and `upgrade`. Both scan the mise tools, each module's `go`
-  directive (against the current Go minor) and direct requirements, and the workflows' action
-  pins. `report` prints one line for each pin that trails, reads the network, writes nothing, and
-  exits 1 when any it lists is not held. `upgrade` moves every trailing pin but a held one. It
+  directive (against the current Go minor), toolchain line, and direct and tool requirements, and
+  the workflows' action pins. `report` prints one line for each pin that trails, reads the
+  network, writes nothing, and exits 1 when any it lists is not held. A toolchain line always
+  trails, since a module should carry none. `upgrade` moves every trailing pin but a held one. It
   moves the mise pins first, so the modules then move under the Go just pinned. It then sets each
-  module's `go` directive, with no toolchain line, upgrades its direct requirements, and tidies
-  it. Last, it moves the action pins.
+  module's `go` directive, drops its toolchain line, upgrades its direct and tool requirements,
+  and tidies it. Last, it moves the action pins.
 - **`HOLDS` keeps a pin for a stated reason.** Each line of `mise.toml`'s `HOLDS` is
   `<item> <pin>: <reason>`, the item named as `report` names it. `report` shows a held pin with
   its reason and does not count it as trailing, and `upgrade` skips it. The hold names the pin it

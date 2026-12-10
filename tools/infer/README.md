@@ -204,7 +204,7 @@ A failure is reported once on stderr, prefixed with the command, as in `infer ch
 `infer` is a CLI of
 [Go Elemental](https://github.com/standards-lab/architecture/blob/main/standards/go-elemental/README.md),
 laid out from [go-cli-sdk-template](https://github.com/standards-lab/go-cli-sdk-template). Its
-module requires go-ai v0.7.0, go-cli-sdk v0.4.0, and go-core v0.15.0, and nothing else. A
+module requires go-ai v0.7.0, go-cli-sdk v0.5.0, and go-core v0.15.0, and nothing else. A
 depguard rule holds every file, tests included, to the standard library, go-ai's public
 packages, go-cli-sdk, go-core, and infer's own packages.
 
@@ -250,7 +250,8 @@ role variables as [go-ai's tier](../../README.md#development), mapping each role
 Every role also runs `models`. A role whose variable is unset skips. A credentials scenario
 against a loopback endpoint always runs, and checks that the token and header arrive and that no
 log shows them. A run refused for a gap the role's profile declares skips its scenario. The
-suite sends go-ai's `integration/testdata` media, so it runs from a checkout.
+suite sends go-ai's `integration/testdata` media, so it runs from a checkout; where that directory
+is absent, a scenario that sends a medium skips, naming it.
 `mise run integration` fills an unset `AI_<ROLE>_TOKEN` from the committed `fnox.toml`'s
 `AI_GATEWAY_TOKEN`, as [go-ai's Secrets](../../README.md#secrets) says.
 

@@ -7,6 +7,12 @@ only; `tools/infer` keeps its own.
 
 ## [Unreleased]
 
+### Changed
+
+- `currency` and `upgrade` run the shared `scripts/currency.sh` as sqlate has it: `report` also
+  lists each module's go.mod `toolchain` line, which `upgrade` drops, and its Go tool
+  requirements beside its direct ones.
+
 ## [v0.7.0] - 2026-12-02
 
 This release sends chat-mode transcription's instruction before the clip, the order Gemma 4's
