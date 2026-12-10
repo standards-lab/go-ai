@@ -199,7 +199,7 @@ go-ai v0.1.0, go-cli-sdk v0.4.0, and go-core v0.12.0, and nothing else.
   scenario's log shows their values.
 
 [Unreleased]: https://github.com/standards-lab/go-ai/compare/tools/infer/v0.4.2...HEAD
-[v0.4.2]: https://github.com/standards-lab/go-ai/compare/tools/infer/v0.4.1...tools/infer/v0.4.2
+[v0.4.2]: https://github.com/standards-lab/go-ai/releases/tag/tools/infer/v0.4.2
 [v0.4.1]: https://github.com/standards-lab/go-ai/releases/tag/tools/infer/v0.4.1
 [v0.4.0]: https://github.com/standards-lab/go-ai/releases/tag/tools/infer/v0.4.0
 [v0.3.1]: https://github.com/standards-lab/go-ai/releases/tag/tools/infer/v0.3.1
