@@ -10,8 +10,8 @@ only; go-ai's base module keeps its own, in the repository's root `CHANGELOG.md`
 ## [v0.4.2] - 2026-12-10
 
 This release moves `infer` to go-ai v0.7.0, whose chat-mode transcription sends the instruction
-before the clip, go-cli-sdk v0.5.0, and go-core v0.15.0. It requires go-ai v0.7.0, go-cli-sdk
-v0.5.0, and go-core v0.15.0, and nothing else.
+before the clip. It requires go-ai v0.7.0, go-cli-sdk v0.5.0, and go-core v0.15.0, and nothing
+else.
 
 ### Changed
 
